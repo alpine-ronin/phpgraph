@@ -8,7 +8,9 @@ $finder = (new PhpCsFixer\Finder())
     ->notPath('Vendor/internal-classes.php')
     ->append([__DIR__ . '/bin/phpgraph']);
 
+// PHP CS Fixer 3.95 reads syntax up to PHP 8.5 and refuses to run on 8.6 (bin/dev, CI) without this.
 return (new PhpCsFixer\Config())
+    ->setUnsupportedPhpVersionAllowed(true)
     ->setRiskyAllowed(true)
     ->setRules([
         '@PER-CS2.0' => true,

@@ -3,6 +3,16 @@
 phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stays stable is listed in
 [docs/STABILITY.md](docs/STABILITY.md), and changes only in a major version (2.0.0), announced here.
 
+## Unreleased
+
+### Changed
+- The Docker image runs PHP 8.6 (`php:8.6-nts-alpine`): from 8.6 the official `cli` images are thread-safe builds,
+  6 to 11 % slower on a build (Sylius, Akeneo), while the NTS one builds as fast as 8.5. CI runs on PHP 8.5 and 8.6.
+  PHP 8.5 stays the minimum for Composer and the PHAR, and the executables keep PHP 8.5: static-php-cli does not
+  build 8.6 yet.
+- The signatures of PHP's own classes are read from PHP 8.6: DateTime methods return `static`, and the new `Io\Poll`
+  and `Time` classes are known. Every graph of the corpus has the same calls.
+
 ## 2.4.0 (2026-11-20)
 
 ### Added
