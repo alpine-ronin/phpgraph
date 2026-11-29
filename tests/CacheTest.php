@@ -88,6 +88,26 @@ final class CacheTest extends TestCase
         self::assertTrue($project->lastBuild()->graph()->hasNode('App\Cart::sum'), 'Unchanged files come from memory, not from the deleted cache file');
     }
 
+    public function testTheSignaturesOfVendorAreReadBackFromTheirCache(): void
+    {
+        $this->write([
+            'composer.json' => '{}',
+            'vendor/composer/installed.json' => '{"packages": [{"name": "acme/clock", "install-path": "../acme/clock", "autoload": {"psr-4": {"Acme\\\\": "src/"}}}]}',
+            'vendor/acme/clock/src/Clock.php' => 'namespace Acme; class Clock { public function now(): \\App\\Moment {} }',
+            'src/Moment.php' => 'namespace App; class Moment { public function label(): string { return ""; } }',
+            'src/Agenda.php' => 'namespace App; class Agenda { public function today(\\Acme\\Clock $clock): string { return $clock->now()->label(); } }',
+        ]);
+        (new ProjectGraph($this->root, $this->root . '/phpgraph-out'))->build();
+        self::assertFileExists($this->root . '/phpgraph-out/vendor-cache.bin');
+
+        $graph = (new ProjectGraph($this->root, $this->root . '/phpgraph-out'))->build()->graph;
+
+        self::assertContains('App\\Agenda::today|calls|App\\Moment::label', array_map(
+            static fn ($edge): string => $edge->source . '|' . $edge->relation->value . '|' . $edge->target,
+            $graph->edges(),
+        ), 'The return type of a vendor method comes back from the cache');
+    }
+
     public function testConditionalReturnsAndConfigurationHelpersAreReadBackFromTheCache(): void
     {
         $code = '<?php namespace App;'

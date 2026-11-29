@@ -10,6 +10,7 @@ use PhpGraph\Builder\GraphBuilder;
 use PhpGraph\Builder\SourceFiles;
 use PhpGraph\Extractor\CachingExtractor;
 use PhpGraph\Extractor\PhpFileExtractor;
+use PhpGraph\Extractor\SignatureExtractor;
 use PhpGraph\Presentation\TextPresenter;
 use PhpGraph\Query\GraphQuery;
 use PhpGraph\Query\ReportGenerator;
@@ -29,6 +30,8 @@ final class ProjectGraph
     private ?float $checkedAt = null;
 
     private ?CachingExtractor $extractor = null;
+
+    private ?CachingExtractor $vendorExtractor = null;
 
     private ?GraphQuery $lastBuild = null;
 
@@ -130,11 +133,15 @@ final class ProjectGraph
         if ($this->cache) {
             $this->extractor ??= new CachingExtractor(new PhpFileExtractor(), rtrim($this->outputDirectory, '/') . '/cache.bin');
             $this->extractor->beginBuild();
+            // vendor/ files are parsed only for their signatures, again on each build without it: a quarter of a
+            // build when the project's files come from the cache.
+            $this->vendorExtractor ??= new CachingExtractor(new SignatureExtractor(), rtrim($this->outputDirectory, '/') . '/vendor-cache.bin');
+            $this->vendorExtractor->beginBuild();
         }
         $extractor = $this->extractor ?? new PhpFileExtractor();
         // The last build of this process: unchanged files are not read again, and their calls not resolved again
         // when no declaration changed.
-        $result = (new GraphBuilder($extractor, $this->options->readVendor))
+        $result = (new GraphBuilder($extractor, $this->options->readVendor, vendorExtractor: $this->vendorExtractor ?? new SignatureExtractor()))
             ->build($this->root, $this->options->excludes, $config->services, $this->state, $config->actions);
         $this->state = $result->state;
         if ($extractor instanceof CachingExtractor) {
@@ -191,6 +198,7 @@ final class ProjectGraph
         $now = microtime(true);
         if ($this->cacheSaveInterval === null || $this->cacheSavedAt === null || $now - $this->cacheSavedAt >= $this->cacheSaveInterval) {
             $extractor->save($files);
+            $this->vendorExtractor?->save();
             $this->cacheSavedAt = $now;
 
             return;
@@ -201,6 +209,9 @@ final class ProjectGraph
             register_shutdown_function(function () use ($extractor): void {
                 if ($extractor->isDirty()) {
                     $extractor->save(array_keys($this->state->files ?? []));
+                }
+                if ($this->vendorExtractor?->isDirty() === true) {
+                    $this->vendorExtractor->save();
                 }
             });
         }
