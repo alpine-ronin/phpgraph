@@ -38,6 +38,8 @@ final class GraphBuilder
         private readonly FileExtractor $extractor = new PhpFileExtractor(),
         private readonly bool $readVendor = true,
         private readonly ?int $workers = null,
+        /** what reads the signatures of vendor/: a cache keeps them between two builds */
+        private readonly FileExtractor $vendorExtractor = new SignatureExtractor(),
     ) {
     }
 
@@ -438,7 +440,7 @@ final class GraphBuilder
         } else {
             $locator = new ComposerClassLocator($this->readVendor ? $vendorDirectories : []);
             // Without dependencies to read, PHP's own classes still are.
-            $vendor = new VendorSignatures($locator, new SignatureExtractor());
+            $vendor = new VendorSignatures($locator, $this->vendorExtractor);
         }
 
         $methodsByClass = $this->methodsByClass($graph);

@@ -16,6 +16,9 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
   scanning the extractions in memory for little to free. Cold builds 12 to 22 % faster on the large projects of the
   corpus (Akeneo 9.3 → 7.3 s, PrestaShop 10.2 → 9.0 s, Sylius 7.3 → 6.2 s), cached ones up to 29 % (Akeneo 8.2 →
   5.9 s, one process), for about 1 % more memory; the same graphs.
+- The signatures read from `vendor/` are cached too, in `phpgraph-out/vendor-cache.bin` (7.5 MB on Akeneo): a build
+  whose files come from the cache no longer parses the dependencies again. Cached builds 25 to 50 % faster on most
+  of the corpus (BookStack 1.9 → 1.0 s, Sylius 4.9 → 3.2 s, PrestaShop 5.2 → 3.9 s), Akeneo 12 %; the same graphs.
 
 ## 2.4.0 (2026-11-20)
 
