@@ -21,7 +21,7 @@ final class ApiPlatformResources
 {
     public const LOADER = 'api_platform';
 
-    private const NAMESPACE = 'ApiPlatform\\Metadata\\';
+    private const METADATA_NAMESPACE = 'ApiPlatform\\Metadata\\';
 
     /**
      * Operation class => [HTTP method, collection or item].
@@ -181,10 +181,10 @@ final class ApiPlatformResources
     private function operationName(Name $name): ?string
     {
         $resolved = ($this->resolve)($name);
-        if ($resolved === null || !str_starts_with($resolved, self::NAMESPACE)) {
+        if ($resolved === null || !str_starts_with($resolved, self::METADATA_NAMESPACE)) {
             return null;
         }
-        $short = substr($resolved, \strlen(self::NAMESPACE));
+        $short = substr($resolved, \strlen(self::METADATA_NAMESPACE));
 
         return $short === 'ApiResource' || isset(self::OPERATIONS[$short]) ? $short : null;
     }

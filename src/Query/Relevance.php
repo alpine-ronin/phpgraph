@@ -23,7 +23,7 @@ final class Relevance
 
     private const OWNER = 2.0;
 
-    private const NAMESPACE = 1.0;
+    private const NAMESPACE_WEIGHT = 1.0;
 
     /** @var array<string, array<string, float>> node id => stem => weight */
     private array $words = [];
@@ -142,7 +142,7 @@ final class Relevance
             $add($node->label, self::NAME);
             // The name the code calls it by: `home` for GET /.
             $add((string) $node->alias, self::NAME);
-            $add((string) $node->file, self::NAMESPACE);
+            $add((string) $node->file, self::NAMESPACE_WEIGHT);
 
             return $words;
         }
@@ -161,7 +161,7 @@ final class Relevance
         } else {
             $add($short, self::NAME);
         }
-        $add(implode(' ', $segments), self::NAMESPACE);
+        $add(implode(' ', $segments), self::NAMESPACE_WEIGHT);
 
         return $words;
     }

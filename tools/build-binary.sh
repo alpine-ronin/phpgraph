@@ -13,6 +13,8 @@ set -euo pipefail
 
 SPC_VERSION=2.8.5
 # Opcache is left out: in the static runtime it crashes (segmentation fault, tested with static-php-cli 2.8).
+# Not 8.6 yet: static-php-cli 2.8.5 cannot patch the 8.6 source for its micro runtime (cli_checks_80.patch); 8.6 comes with
+# its version 3. composer.json keeps PHP 8.5 as the minimum until then, so that the PHAR runs in this runtime.
 PHP_VERSION=8.5
 # The oldest PHP release a binary may ship: raise it with each PHP security release. Changing this script also renews
 # the downloads the CI caches (binaries.yml keys them on its hash), so the new release is fetched from php.net.
