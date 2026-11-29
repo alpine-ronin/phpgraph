@@ -48,6 +48,15 @@ final class ProjectGraphTest extends TestCase
         self::assertFalse($project->refresh(), 'Unchanged sources are not rebuilt');
     }
 
+    public function testTheCycleCollectorRunsAgainAfterABuild(): void
+    {
+        self::assertTrue(gc_enabled(), 'PHP collects cycles by default');
+
+        $this->project()->build();
+
+        self::assertTrue(gc_enabled(), 'A long-running server keeps collecting cycles between its builds');
+    }
+
     public function testRebuildsWhenAFileIsAddedEditedOrRemoved(): void
     {
         $project = $this->project();

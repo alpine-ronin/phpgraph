@@ -104,6 +104,21 @@ final class ProjectGraph
      */
     public function build(?string $fingerprint = null): BuildResult
     {
+        // The cycle collector took 15 to 30 % of a build: each time its buffer fills, it scans the extractions held
+        // in memory and finds little to free. Back to its state after the build, for a long-running process.
+        $collecting = gc_enabled();
+        gc_disable();
+        try {
+            return $this->buildGraph($fingerprint);
+        } finally {
+            if ($collecting) {
+                gc_enable();
+            }
+        }
+    }
+
+    private function buildGraph(?string $fingerprint): BuildResult
+    {
         $start = hrtime(true);
         $this->say(sprintf('building the graph of %s', $this->root));
 
