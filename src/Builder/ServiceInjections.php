@@ -28,6 +28,9 @@ final class ServiceInjections
 
     private const MAX_HOLDERS = 50;
 
+    /** @var array<string, array<string, true>> class => itself and every class or interface it extends or implements */
+    private array $supertypes = [];
+
     public function __construct(
         private readonly Graph $graph,
         private readonly NameCanonicalizer $names,
@@ -291,11 +294,21 @@ final class ServiceInjections
 
     private function isA(string $class, string $type): bool
     {
+        return isset($this->supertypesOf($class)[$type]);
+    }
+
+    /**
+     * Walked once per class: `autowired()` asks it for every type of every constructor parameter of every consumer.
+     *
+     * @return array<string, true>
+     */
+    private function supertypesOf(string $class): array
+    {
+        if (isset($this->supertypes[$class])) {
+            return $this->supertypes[$class];
+        }
         for ($queue = [$class], $seen = [$class => true]; $queue !== [];) {
             $current = array_shift($queue);
-            if ($current === $type) {
-                return true;
-            }
             foreach ($this->graph->incident($current) as $item) {
                 $relation = $item['edge']->relation;
                 if ($item['forward'] && ($relation === Relation::Extends || $relation === Relation::Implements) && !isset($seen[$item['other']])) {
@@ -305,7 +318,7 @@ final class ServiceInjections
             }
         }
 
-        return false;
+        return $this->supertypes[$class] = $seen;
     }
 
     private function isTest(string $class): bool
