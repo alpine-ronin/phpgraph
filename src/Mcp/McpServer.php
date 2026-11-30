@@ -181,6 +181,7 @@ class McpServer
         $text = static fn (string $description): array => ['type' => 'string', 'description' => $description];
         $integer = static fn (string $description): array => ['type' => 'integer', 'description' => $description];
 
+        $page = $integer('Page of a long answer, from 1: what a "+N more lines: the same call with page: 2" line names.');
         $name = $text('Short or fully qualified name, Class::method, route (POST /orders), channel or API operation; '
             . 'service@Name in a multi-service repository.');
 
@@ -250,8 +251,9 @@ class McpServer
                         'name' => $name,
                         'depth' => $integer('How many relations away to follow (default 3).'),
                         'limit' => $integer('Entries per list (default 40). Leave it out.'),
-                        'section' => ['type' => 'string', 'enum' => TextPresenter::IMPACT_SECTIONS, 'description' => 'Only one list, uncut.'],
+                        'section' => ['type' => 'string', 'enum' => TextPresenter::IMPACT_SECTIONS, 'description' => 'Only one list, every entry (a long one comes in pages).'],
                         'format' => ['type' => 'string', 'enum' => TextPresenter::IMPACT_FORMATS, 'description' => 'Leave it out: text (default). full spells out every relation, about 5 times larger; json for scripts.'],
+                        'page' => $page,
                     ],
                     'required' => ['name'],
                 ],
@@ -267,8 +269,9 @@ class McpServer
                     'type' => 'object',
                     'properties' => [
                         'topic' => $text('The feature in words or class names ("stock reservation"), or one method ("OrderService::place").'),
-                        'section' => ['type' => 'string', 'enum' => OutlineReport::SECTIONS, 'description' => 'Only one section, uncut: what a "+N more: section ..." line names.'],
+                        'section' => ['type' => 'string', 'enum' => OutlineReport::SECTIONS, 'description' => 'Only one section, every entry (a long one comes in pages): what a "+N more: section ..." line names.'],
                         'format' => ['type' => 'string', 'enum' => TextPresenter::IMPACT_FORMATS, 'description' => 'text (default, about 15 KB), full (every list uncut, often too large: prefer section) or json.'],
+                        'page' => $page,
                     ],
                     'required' => ['topic'],
                 ],
@@ -353,7 +356,9 @@ class McpServer
         if ($structured === null) {
             $warned = $warning !== null && $name !== 'overview' ? $warning . "\n\n" . $text : $text;
 
-            return ['content' => [['type' => 'text', 'text' => $warned]], 'isError' => false];
+            $page = Pages::of($warned)->page(max(1, Values::number($arguments['page'] ?? 1)));
+
+            return ['content' => [['type' => 'text', 'text' => $page]], 'isError' => false];
         }
         // The JSON stays parseable: the warning goes in a block of its own.
         $content = [['type' => 'text', 'text' => $text]];

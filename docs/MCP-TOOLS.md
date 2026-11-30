@@ -11,7 +11,7 @@
 | `shortest_path` | See how two pieces of code are connected. |
 | `god_nodes` | Find the hubs most of the code depends on. |
 
-The server lists `outline`, `impact_of`, `get_node` and `get_neighbors`: an agent reads the list again on every turn, and in the [benchmark](BENCHMARKS.md) it never called the other four. `serve --all-tools` lists them too. A path, as an agent sees it, on [php-ddd-example](https://github.com/CodelyTV/php-ddd-example):
+The server lists `outline`, `impact_of`, `get_node` and `get_neighbors`: an agent reads the list again on every turn, and in the [benchmark](BENCHMARKS.md) it never called the other four. `serve --all-tools` lists them too. A text answer over 30 KB (a whole `outline` section on a large legacy project) comes in pages cut at line ends, its last line naming the call for the next one (`page: 2`); JSON answers come whole. A path, as an agent sees it, on [php-ddd-example](https://github.com/CodelyTV/php-ddd-example):
 
 ```text
 Shortest path (4 hops):
