@@ -16,6 +16,7 @@ use PhpGraph\Query\GraphQuery;
 use PhpGraph\Query\ReportGenerator;
 use PhpGraph\Storage\JsonGraphStorage;
 use PhpGraph\Version;
+use Symfony\Component\Finder\SplFileInfo;
 
 /**
  * The graph of one project on disk: graph.json and GRAPH_REPORT.md in the output directory, rebuilt when the
@@ -103,16 +104,17 @@ final class ProjectGraph
     }
 
     /**
-     * @param ?string $fingerprint of the sources, when the caller computed it already
+     * @param ?string                $fingerprint of the sources, when the caller computed it already
+     * @param list<SplFileInfo>|null $files       the files listed for that fingerprint (SourceFiles::files())
      */
-    public function build(?string $fingerprint = null): BuildResult
+    public function build(?string $fingerprint = null, ?array $files = null): BuildResult
     {
         // The cycle collector took 15 to 30 % of a build: each time its buffer fills, it scans the extractions held
         // in memory and finds little to free. Back to its state after the build, for a long-running process.
         $collecting = gc_enabled();
         gc_disable();
         try {
-            return $this->buildGraph($fingerprint);
+            return $this->buildGraph($fingerprint, $files);
         } finally {
             if ($collecting) {
                 gc_enable();
@@ -120,14 +122,21 @@ final class ProjectGraph
         }
     }
 
-    private function buildGraph(?string $fingerprint): BuildResult
+    /**
+     * @param list<SplFileInfo>|null $files
+     */
+    private function buildGraph(?string $fingerprint, ?array $files): BuildResult
     {
         $start = hrtime(true);
         $this->say(sprintf('building the graph of %s', $this->root));
 
-        // Taken before reading: a file edited during the build makes the next refresh build again.
+        // Taken before reading, phpgraph.yaml included: a file edited during the build makes the next refresh build
+        // again. Listed once, for the fingerprint and the build.
+        if ($fingerprint === null) {
+            $files = SourceFiles::files($this->root, $this->options->excludes);
+            $fingerprint = SourceFiles::fingerprint($this->root, $this->options->excludes, ProjectConfig::load($this->root)->actions, $files);
+        }
         $config = ProjectConfig::load($this->root);
-        $fingerprint ??= SourceFiles::fingerprint($this->root, $this->options->excludes, $config->actions);
         // Files unchanged since the last build are not parsed again: their extraction is cached next to the graph,
         // and kept in memory by a long-running process (the MCP server) between its rebuilds.
         if ($this->cache) {
@@ -142,7 +151,7 @@ final class ProjectGraph
         // The last build of this process: unchanged files are not read again, and their calls not resolved again
         // when no declaration changed.
         $result = (new GraphBuilder($extractor, $this->options->readVendor, vendorExtractor: $this->vendorExtractor ?? new SignatureExtractor()))
-            ->build($this->root, $this->options->excludes, $config->services, $this->state, $config->actions);
+            ->build($this->root, $this->options->excludes, $config->services, $this->state, $config->actions, $files);
         $this->state = $result->state;
         if ($extractor instanceof CachingExtractor) {
             $this->saveCache($extractor, array_keys($result->state->files ?? []));
@@ -250,14 +259,15 @@ final class ProjectGraph
             $saved = $meta['fingerprint'] ?? null;
             $this->builtFingerprint = \is_string($saved) ? $saved : '';
         }
-        $current = SourceFiles::fingerprint($this->root, $this->options->excludes, ProjectConfig::load($this->root)->actions);
+        $files = SourceFiles::files($this->root, $this->options->excludes);
+        $current = SourceFiles::fingerprint($this->root, $this->options->excludes, ProjectConfig::load($this->root)->actions, $files);
         $this->checkedAt = microtime(true);
         if ($current === $this->builtFingerprint) {
             return false;
         }
 
         $this->say('sources changed');
-        $this->build($current);
+        $this->build($current, $files);
 
         return true;
     }

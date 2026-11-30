@@ -287,6 +287,22 @@ final class ExtractionTest extends TestCase
         self::assertSame(NodeKind::PhpClass, $graph->node('App\Order')?->kind);
     }
 
+    public function testASymlinkedFileIsReadWhereItPoints(): void
+    {
+        $target = sys_get_temp_dir() . '/phpgraph-target-' . bin2hex(random_bytes(4)) . '.php';
+        file_put_contents($target, "<?php\nnamespace App; class Order {}\n");
+        // Real path after b.php: the order of a build before files were sorted by their own path.
+        symlink($target, $this->root . '/a.php');
+        try {
+            $result = $this->build(['b.php' => 'namespace App; class Order {}']);
+        } finally {
+            unlink($this->root . '/a.php');
+            unlink($target);
+        }
+
+        self::assertSame(['App\Order' => ['b.php', 'a.php']], $result->duplicates, 'the first declaration, in the order of the real paths, wins');
+    }
+
     public function testReportsDuplicateDeclarations(): void
     {
         $result = $this->build(['a.php' => 'namespace App; class Order {}', 'b.php' => 'namespace App; class Order {}']);

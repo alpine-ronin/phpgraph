@@ -72,6 +72,16 @@ final class ProjectGraphTest extends TestCase
         self::assertTrue($project->refresh(), 'removed');
     }
 
+    public function testRebuildsWhenItsConfigurationChanges(): void
+    {
+        $project = $this->project();
+        $project->refresh();
+
+        file_put_contents($this->root . '/phpgraph.yaml', "services: []\n");
+
+        self::assertTrue($project->refresh(), 'phpgraph.yaml decides the services, actions and rules of the graph');
+    }
+
     public function testAGraphFromAnEarlierRunIsRebuiltOnlyWhenStale(): void
     {
         $this->project()->refresh();
