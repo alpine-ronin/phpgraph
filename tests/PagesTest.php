@@ -19,26 +19,26 @@ final class PagesTest extends TestCase
 
     public function testALongAnswerIsCutAtLineEndsWithTheCallForTheNextPage(): void
     {
-        $lines = array_map(static fn (int $i): string => sprintf('line %02d', $i), range(1, 10));
-        $pages = Pages::of(implode("\n", $lines), 24);
+        $lines = array_map(static fn (int $i): string => sprintf('line %02d', $i), range(1, 20));
+        $pages = Pages::of(implode("\n", $lines), 124);
 
-        self::assertSame(4, $pages->count(), 'three lines of 8 bytes per page of 24');
+        self::assertSame(7, $pages->count(), 'three lines of 8 bytes per page of 124, less 100 for the header and footer');
         self::assertSame(
-            "line 01\nline 02\nline 03\n\n+7 more lines: the same call with page: 2 (of 4).",
+            "line 01\nline 02\nline 03\n\n+17 more lines: the same call with page: 2 (of 7).",
             $pages->page(1),
             'the agent learns how much is left and how to get it',
         );
         self::assertSame(
-            "Page 2 of 4.\n\nline 04\nline 05\nline 06\n\n+4 more lines: the same call with page: 3 (of 4).",
+            "Page 2 of 7.\n\nline 04\nline 05\nline 06\n\n+14 more lines: the same call with page: 3 (of 7).",
             $pages->page(2),
         );
-        self::assertSame("Page 4 of 4.\n\nline 10", $pages->page(4), 'the last page has nothing after it');
+        self::assertSame("Page 7 of 7.\n\nline 19\nline 20", $pages->page(7), 'the last page has nothing after it');
     }
 
     public function testEveryLineIsOnExactlyOnePage(): void
     {
         $text = implode("\n", array_map(static fn (int $i): string => str_repeat('x', $i % 7) . $i, range(1, 200)));
-        $pages = Pages::of($text, 50);
+        $pages = Pages::of($text, 150);
 
         $read = [];
         for ($number = 1; $number <= $pages->count(); ++$number) {
@@ -52,10 +52,20 @@ final class PagesTest extends TestCase
 
     public function testALineLongerThanTheBudgetMakesAPageOfItsOwn(): void
     {
-        $pages = Pages::of("short\n" . str_repeat('m', 40) . "\nend", 20);
+        $pages = Pages::of("short\n" . str_repeat('m', 140) . "\nend", 120);
 
         self::assertSame(3, $pages->count());
-        self::assertStringStartsWith('Page 2 of 3.' . "\n\n" . str_repeat('m', 40), $pages->page(2), 'a line is never cut: it names a class or a chain');
+        self::assertStringStartsWith('Page 2 of 3.' . "\n\n" . str_repeat('m', 140), $pages->page(2), 'a line is never cut: it names a class or a chain');
+    }
+
+    public function testNoPageExceedsTheBudgetWithItsHeaderAndFooter(): void
+    {
+        $text = implode("\n", array_fill(0, 301, str_repeat('a', 99)));
+        $pages = Pages::of($text);
+
+        for ($number = 1; $number <= $pages->count(); ++$number) {
+            self::assertLessThanOrEqual(Pages::BUDGET, \strlen($pages->page($number)), 'page ' . $number . ': the client limit applies to the whole result');
+        }
     }
 
     public function testAPagePastTheEndSaysHowManyThereAre(): void

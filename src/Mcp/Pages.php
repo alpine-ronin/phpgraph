@@ -13,6 +13,9 @@ final readonly class Pages
     /** Bytes per page: about 10 000 tokens of code names and signatures, well under the client's limit. */
     public const int BUDGET = 30_000;
 
+    /** Bytes kept for the header and the footer of a page: `Page N of M.` and the call for the next one. */
+    private const int FRAME = 100;
+
     /**
      * @param list<list<string>> $pages the lines of each page
      */
@@ -22,6 +25,11 @@ final readonly class Pages
 
     public static function of(string $text, int $budget = self::BUDGET): self
     {
+        if (\strlen($text) <= $budget) {
+            return new self([explode("\n", $text)]);
+        }
+
+        $budget -= self::FRAME;
         $pages = [];
         $lines = [];
         $size = 0;

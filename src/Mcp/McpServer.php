@@ -353,10 +353,12 @@ class McpServer
             return ['content' => [['type' => 'text', 'text' => $exception->getMessage()]], 'isError' => true];
         }
 
+        $isJson = $format === 'json' && \in_array($name, ['outline', 'impact_of'], true);
         if ($structured === null) {
             $warned = $warning !== null && $name !== 'overview' ? $warning . "\n\n" . $text : $text;
 
-            $page = Pages::of($warned)->page(max(1, Values::number($arguments['page'] ?? 1)));
+            // JSON, an error included, comes whole: a page of it would not parse.
+            $page = $isJson ? $warned : Pages::of($warned)->page(max(1, Values::number($arguments['page'] ?? 1)));
 
             return ['content' => [['type' => 'text', 'text' => $page]], 'isError' => false];
         }

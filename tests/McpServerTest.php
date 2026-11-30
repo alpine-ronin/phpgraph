@@ -127,6 +127,9 @@ final class McpServerTest extends TestCase
 
         self::assertSame(Dig::text($whole, 'result', 'content', 0, 'text'), Dig::text($first, 'result', 'content', 0, 'text'), 'an answer that fits is its first page');
         self::assertSame('Page 2 is past the end: this answer has 1 page.', Dig::text($past, 'result', 'content', 0, 'text'));
+
+        $missing = $this->call(['jsonrpc' => '2.0', 'id' => 6, 'method' => 'tools/call', 'params' => ['name' => 'impact_of', 'arguments' => ['name' => 'Nothing', 'format' => 'json', 'page' => 2]]]);
+        self::assertIsArray(json_decode(Dig::text($missing, 'result', 'content', 0, 'text'), true), 'a JSON answer, an error included, is never paged');
     }
 
     public function testRejectsUnknownToolsAndMissingArguments(): void
