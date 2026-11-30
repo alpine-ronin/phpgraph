@@ -31,13 +31,14 @@ files, a new layer violation for `check`); `2` for invalid input (an unknown dir
 | `query_graph` | `question` (required), `depth`, `limit` |
 | `get_node` | `name` (required) |
 | `get_neighbors` | `name` (required), `direction` (`in`, `out`, `both`) |
-| `impact_of` | `name` (required), `depth`, `limit` (0 for complete lists), `section`, `format` (`text`, `full`, `json`) |
-| `outline` | `topic` (required), `section`, `format` (`text`, `full`, `json`) |
+| `impact_of` | `name` (required), `depth`, `limit` (0 for complete lists), `section`, `format` (`text`, `full`, `json`), `page` |
+| `outline` | `topic` (required), `section`, `format` (`text`, `full`, `json`), `page` |
 | `shortest_path` | `from`, `to` (required) |
 | `god_nodes` | `limit` |
 
 The server lists `get_node`, `get_neighbors`, `impact_of` and `outline` (since 2.1.0); `serve --all-tools` lists the
-eight. Every tool stays callable, listed or not.
+eight. Every tool stays callable, listed or not. A text answer over 30 KB comes in pages cut at line ends, the
+last line naming the call for the next one (`page: 2`).
 
 With `format` `json`, `impact_of` and `outline` also return the answer as `structuredContent` (since 2.1.0), the
 shape of their JSON schema below; the text block holds the same JSON, for clients reading only the text.

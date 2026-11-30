@@ -112,6 +112,26 @@ final class McpServerTest extends TestCase
         self::assertNull(Dig::at($missing, 'result', 'structuredContent'), 'an error is no answer of the schema');
     }
 
+    public function testOutlineAndImpactTakeAPageOfALongAnswer(): void
+    {
+        $tools = Dig::list($this->call(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list']), 'result', 'tools');
+        foreach ($tools as $tool) {
+            if (\in_array(Dig::at($tool, 'name'), ['outline', 'impact_of'], true)) {
+                self::assertIsArray(Dig::at($tool, 'inputSchema', 'properties', 'page'), Dig::text($tool, 'name') . ': a long answer is read page by page');
+            }
+        }
+
+        $whole = $this->call(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'outline', 'arguments' => ['topic' => 'PlaceOrderHandler']]]);
+        $first = $this->call(['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call', 'params' => ['name' => 'outline', 'arguments' => ['topic' => 'PlaceOrderHandler', 'page' => 1]]]);
+        $past = $this->call(['jsonrpc' => '2.0', 'id' => 5, 'method' => 'tools/call', 'params' => ['name' => 'outline', 'arguments' => ['topic' => 'PlaceOrderHandler', 'page' => 2]]]);
+
+        self::assertSame(Dig::text($whole, 'result', 'content', 0, 'text'), Dig::text($first, 'result', 'content', 0, 'text'), 'an answer that fits is its first page');
+        self::assertSame('Page 2 is past the end: this answer has 1 page.', Dig::text($past, 'result', 'content', 0, 'text'));
+
+        $missing = $this->call(['jsonrpc' => '2.0', 'id' => 6, 'method' => 'tools/call', 'params' => ['name' => 'impact_of', 'arguments' => ['name' => 'Nothing', 'format' => 'json', 'page' => 2]]]);
+        self::assertIsArray(json_decode(Dig::text($missing, 'result', 'content', 0, 'text'), true), 'a JSON answer, an error included, is never paged');
+    }
+
     public function testRejectsUnknownToolsAndMissingArguments(): void
     {
         $unknown = $this->call(['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call', 'params' => ['name' => 'nope']]);

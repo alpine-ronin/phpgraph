@@ -24,6 +24,10 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
   of the corpus (Akeneo 4.7 → 4.1 s, PrestaShop 3.9 → 3.5 s, Sylius 3.0 → 2.8 s); the same graphs.
 
 ### Fixed
+- A text answer of the MCP server over 30 KB comes in pages, cut at line ends, its last line naming the call for
+  the next one (`page: 2`, a new argument of `outline` and `impact_of`). Claude Code refused a result of more than
+  25,000 tokens, and its agent went back to reading files: one `outline` section was 60 KB on a legacy project, now
+  3 pages. Answers that fit are unchanged; JSON answers are never cut.
 - `serve` rebuilds the graph when `phpgraph.yaml` changes: the file was left out of the fingerprint of the sources.
 
 ## 2.4.0 (2026-11-20)
