@@ -3,7 +3,7 @@
 phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stays stable is listed in
 [docs/STABILITY.md](docs/STABILITY.md), and changes only in a major version (2.0.0), announced here.
 
-## Unreleased
+## 2.5.0 (2026-11-30)
 
 ### Changed
 - The Docker image runs PHP 8.6 (`php:8.6-nts-alpine`): from 8.6 the official `cli` images are thread-safe builds,
