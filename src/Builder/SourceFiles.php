@@ -86,17 +86,18 @@ final class SourceFiles
     }
 
     /**
-     * Sorted here rather than by sortByName(), which resolves the real path of both files at each comparison: a third
-     * of the listing.
+     * In the order of sortByName(), by real path (a symlinked file where it points: the first declaration wins), each
+     * path resolved once: sortByName() resolves both files at each comparison, a third of the listing.
      *
      * @return list<SplFileInfo>
      */
     private static function sorted(Finder $finder): array
     {
         $files = iterator_to_array($finder);
-        ksort($files, \SORT_STRING);
+        $paths = array_map(static fn (SplFileInfo $file): string => $file->getRealPath() ?: $file->getPathname(), $files);
+        asort($paths, \SORT_STRING);
 
-        return array_values($files);
+        return array_map(static fn (string $key): SplFileInfo => $files[$key], array_keys($paths));
     }
 
     /**

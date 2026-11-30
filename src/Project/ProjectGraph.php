@@ -130,11 +130,13 @@ final class ProjectGraph
         $start = hrtime(true);
         $this->say(sprintf('building the graph of %s', $this->root));
 
-        // Taken before reading: a file edited during the build makes the next refresh build again.
+        // Taken before reading, phpgraph.yaml included: a file edited during the build makes the next refresh build
+        // again. Listed once, for the fingerprint and the build.
+        if ($fingerprint === null) {
+            $files = SourceFiles::files($this->root, $this->options->excludes);
+            $fingerprint = SourceFiles::fingerprint($this->root, $this->options->excludes, ProjectConfig::load($this->root)->actions, $files);
+        }
         $config = ProjectConfig::load($this->root);
-        // Listed once, for the fingerprint and the build.
-        $files ??= SourceFiles::files($this->root, $this->options->excludes);
-        $fingerprint ??= SourceFiles::fingerprint($this->root, $this->options->excludes, $config->actions, $files);
         // Files unchanged since the last build are not parsed again: their extraction is cached next to the graph,
         // and kept in memory by a long-running process (the MCP server) between its rebuilds.
         if ($this->cache) {
