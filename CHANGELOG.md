@@ -19,6 +19,12 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
 - The signatures read from `vendor/` are cached too, in `phpgraph-out/vendor-cache.bin` (7.5 MB on Akeneo): a build
   whose files come from the cache no longer parses the dependencies again. Cached builds 25 to 50 % faster on most
   of the corpus (BookStack 1.9 → 1.0 s, Sylius 4.9 → 3.2 s, PrestaShop 5.2 → 3.9 s), Akeneo 12 %; the same graphs.
+- A build lists the project's files once, for its fingerprint and for reading them, and sorts them by path instead
+  of resolving the real path of two files at each comparison. Cached builds 9 to 12 % faster on the large projects
+  of the corpus (Akeneo 4.7 → 4.1 s, PrestaShop 3.9 → 3.5 s, Sylius 3.0 → 2.8 s); the same graphs.
+
+### Fixed
+- `serve` rebuilds the graph when `phpgraph.yaml` changes: the file was left out of the fingerprint of the sources.
 
 ## 2.4.0 (2026-11-20)
 

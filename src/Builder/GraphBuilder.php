@@ -25,6 +25,7 @@ use PhpGraph\Graph\NodeKind;
 use PhpGraph\Graph\Relation;
 use PhpGraph\Vendor\ComposerClassLocator;
 use PhpGraph\Vendor\VendorSignatures;
+use Symfony\Component\Finder\SplFileInfo;
 
 final class GraphBuilder
 {
@@ -48,15 +49,16 @@ final class GraphBuilder
      * @param list<string>|null $services        service directories, instead of detecting them (phpgraph.yaml)
      * @param BuildState|null   $previous        the last build of this process: what did not change is reused
      * @param list<ActionMapping> $actions       routing files of the project's own making (phpgraph.yaml)
+     * @param list<SplFileInfo>|null $sourceFiles SourceFiles::files() of the root and exclude patterns, when listed already
      */
-    public function build(string $root, array $excludePatterns = [], ?array $services = null, ?BuildState $previous = null, array $actions = []): BuildResult
+    public function build(string $root, array $excludePatterns = [], ?array $services = null, ?BuildState $previous = null, array $actions = [], ?array $sourceFiles = null): BuildResult
     {
         $options = hash('xxh128', serialize([$excludePatterns, $services, $this->readVendor, $actions]));
         if ($previous?->options !== $options) {
             $previous = null;
         }
 
-        $finder = SourceFiles::finder($root, $excludePatterns);
+        $sources = $sourceFiles ?? SourceFiles::files($root, $excludePatterns);
         $files = [];
         $changed = [];
         $environment = hash_init('xxh128');
@@ -76,7 +78,11 @@ final class GraphBuilder
         /** @var array<string, array{mtime: int, size: int}> $stats */
         $stats = [];
 
-        foreach ($finder as $file) {
+        foreach ($sources as $file) {
+            // Listed for the fingerprint only.
+            if ($file->getFilename() === 'composer.lock') {
+                continue;
+            }
             $relativePath = str_replace('\\', '/', $file->getRelativePathname());
 
             // API schemas: read once every file is known, to link their operations to what implements them.

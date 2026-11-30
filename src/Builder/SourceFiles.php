@@ -36,7 +36,7 @@ final class SourceFiles
      *
      * @param list<string> $excludePatterns
      */
-    public static function finder(string $root, array $excludePatterns = []): Finder
+    private static function finder(string $root, array $excludePatterns = []): Finder
     {
         $gitignore = new ProjectGitignore($root);
         $finder = Finder::create()
@@ -63,14 +63,40 @@ final class SourceFiles
                     || self::isRouting($file->getRelativePathname())
                     || self::isInConfigDirectory($file->getRelativePathname())
                     || self::isOpenApi($file->getPathname());
-            })
-            ->sortByName();
+            });
 
         foreach ($excludePatterns as $pattern) {
             $finder->notPath($pattern);
         }
 
         return $finder;
+    }
+
+    /**
+     * The files a build reads (see finder()) and the composer.lock files, in the order of their paths: listed once for
+     * the fingerprint and the build.
+     *
+     * @param list<string> $excludePatterns
+     *
+     * @return list<SplFileInfo>
+     */
+    public static function files(string $root, array $excludePatterns = []): array
+    {
+        return self::sorted(self::finder($root, $excludePatterns)->name('composer.lock'));
+    }
+
+    /**
+     * Sorted here rather than by sortByName(), which resolves the real path of both files at each comparison: a third
+     * of the listing.
+     *
+     * @return list<SplFileInfo>
+     */
+    private static function sorted(Finder $finder): array
+    {
+        $files = iterator_to_array($finder);
+        ksort($files, \SORT_STRING);
+
+        return array_values($files);
     }
 
     /**
@@ -157,11 +183,14 @@ final class SourceFiles
      * dependencies: changes when a file is added, removed, edited, or when dependencies are updated.
      *
      * @param list<string>        $excludePatterns
-     * @param list<ActionMapping> $actions the routing files of phpgraph.yaml and the files quoting their codes, read too
+     * @param list<ActionMapping>    $actions the routing files of phpgraph.yaml and the files quoting their codes, read too
+     * @param list<SplFileInfo>|null $files   listed by files(), when the caller has them already
      */
-    public static function fingerprint(string $root, array $excludePatterns = [], array $actions = []): string
+    public static function fingerprint(string $root, array $excludePatterns = [], array $actions = [], ?array $files = null): string
     {
         $hash = hash_init('xxh128');
+        $config = $root . '/' . self::CONFIG;
+        hash_update($hash, self::CONFIG . ':' . (@filemtime($config) ?: 0) . ':' . (@filesize($config) ?: 0) . "\n");
         $extensions = [];
         foreach ($actions as $mapping) {
             hash_update($hash, $mapping->file . ':' . (@filemtime($root . '/' . $mapping->file) ?: 0) . ':' . (@filesize($root . '/' . $mapping->file) ?: 0) . "\n");
@@ -172,16 +201,16 @@ final class SourceFiles
         if ($extensions !== []) {
             $gitignore = new ProjectGitignore($root);
             $finder = Finder::create()->files()->in($root)->name(array_keys($extensions))->exclude(self::DEFAULT_EXCLUDES)
-                ->filter(static fn (SplFileInfo $file): bool => !$gitignore->isIgnored($file->getPathname()))->sortByName();
+                ->filter(static fn (SplFileInfo $file): bool => !$gitignore->isIgnored($file->getPathname()));
             foreach ($excludePatterns as $pattern) {
                 $finder->notPath($pattern);
             }
-            foreach ($finder as $file) {
+            foreach (self::sorted($finder) as $file) {
                 hash_update($hash, $file->getRelativePathname() . ':' . $file->getMTime() . ':' . $file->getSize() . "\n");
             }
         }
 
-        foreach (self::finder($root, $excludePatterns)->name('composer.lock')->name(self::CONFIG) as $file) {
+        foreach ($files ?? self::files($root, $excludePatterns) as $file) {
             hash_update($hash, $file->getRelativePathname() . ':' . $file->getMTime() . ':' . $file->getSize() . "\n");
 
             if ($file->getFilename() === 'composer.json') {
