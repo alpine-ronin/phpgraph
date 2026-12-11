@@ -188,8 +188,10 @@ final class RouteExtractor
      * @param array<AstNode> $args
      * @param \Closure(Name): ?string $resolve
      * @param ?string                 $name    `->name('home')`; for a resource, the names are `photos.index`...
+     * @param ?Expr                   $only    a resource's `->only([...])` argument, the actions it keeps
+     * @param ?Expr                   $except  a resource's `->except([...])` argument, the actions it drops
      */
-    public function onLaravelRoute(string $verb, array $args, int $line, \Closure $resolve, ?string $name = null): void
+    public function onLaravelRoute(string $verb, array $args, int $line, \Closure $resolve, ?string $name = null, ?Expr $only = null, ?Expr $except = null): void
     {
         $verb = strtolower($verb);
         $values = array_values(array_filter($args, static fn (AstNode $arg): bool => $arg instanceof AstNode\Arg));
@@ -209,8 +211,14 @@ final class RouteExtractor
                 $base .= '/' . $name . '/{' . self::singular($name) . '}';
             }
             $base .= '/' . $last;
+            // Actions written as literals; a computed list keeps every action.
+            $kept = $only === null ? null : $this->literals($only);
+            $dropped = $except === null ? null : $this->literals($except);
             foreach (self::RESOURCE_ACTIONS as $action => [$methods, $suffix]) {
                 if ($verb === 'apiresource' && \in_array($action, ['create', 'edit'], true)) {
+                    continue;
+                }
+                if (($kept !== null && !\in_array($action, $kept, true)) || ($dropped !== null && \in_array($action, $dropped, true))) {
                     continue;
                 }
                 $this->addLaravelRoute(explode('|', $methods), $base . str_replace('{}', '{' . self::singular($last) . '}', $suffix), $controller, $action, $line, name: trim($path, '/') . '.' . $action);
