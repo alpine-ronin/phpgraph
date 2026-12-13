@@ -184,7 +184,7 @@ final class ImpactAnalysis
                         $next[] = $dependent;
                         continue;
                     }
-                    if (isset($confidence[$dependent]) || str_starts_with($dependent, 'file:') || !$this->graph->hasNode($dependent)) {
+                    if (isset($confidence[$dependent]) || !$this->graph->hasNode($dependent) || $this->isUnreferencedFile($dependent)) {
                         continue;
                     }
                     if (\count($classes) >= $limit && !isset($classes[$this->classOf($dependent)])) {
@@ -538,7 +538,7 @@ final class ImpactAnalysis
                 $id = (string) $id;
                 foreach ($this->dependents($id) as [$dependent, $edge, $edgeConfidence, $followed, $through]) {
                     if ($edge->relation === Relation::ReadsStateOf || $edge->relation === Relation::Receives
-                        || str_starts_with($dependent, 'file:') || $this->isTest($dependent) || !$this->admits($id, $dependent, $scope[$id] ?? null)) {
+                        || $this->isUnreferencedFile($dependent) || $this->isTest($dependent) || !$this->admits($id, $dependent, $scope[$id] ?? null)) {
                         continue;
                     }
                     if ($this->isInherited($id, $dependent)) {
@@ -833,6 +833,15 @@ final class ImpactAnalysis
         }
 
         return $methods;
+    }
+
+    /**
+     * Code at the top level of a file is followed when something references the file (a template rendered, a script
+     * included): a configuration file nothing names depends on the change without leading anywhere.
+     */
+    private function isUnreferencedFile(string $id): bool
+    {
+        return str_starts_with($id, 'file:') && $this->dependents($id) === [];
     }
 
     /**
