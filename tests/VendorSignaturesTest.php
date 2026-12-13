@@ -64,6 +64,14 @@ final class VendorSignaturesTest extends TestCase
         self::assertNull($result->graph->node('Acme\Orm\Repository::query'), 'Vendor methods never become nodes');
     }
 
+    public function testTheVendorDirectoryOfComposerConfigIsRead(): void
+    {
+        $result = $this->build('namespace App; class Orders extends \Acme\Orm\Repository { public function paid(): array { return $this->query()->where()->rows(); } }', vendorDir: 'lib/vendor');
+
+        self::assertSame(['total' => 3, 'inferred' => 0, 'ambiguous' => 0, 'outsideProject' => 3, 'unknownReceiver' => 0, 'chainOutsideProject' => 0], $result->calls->toArray());
+        self::assertSame(2, $result->vendorFilesRead);
+    }
+
     public function testClassmapEntriesAreFound(): void
     {
         $result = $this->build('namespace App; class Notifier { public function __construct(private \Legacy_Mailer $mailer) {} public function notify(): void { $this->mailer->message()->send(); } }');
@@ -115,9 +123,16 @@ final class VendorSignaturesTest extends TestCase
         self::assertSame([], $signatures->pendingCalls, 'the bodies are not read');
     }
 
-    private function build(string $code, bool $readVendor = true): BuildResult
+    private function build(string $code, bool $readVendor = true, string $vendorDir = 'vendor'): BuildResult
     {
-        foreach (self::VENDOR + ['src/a.php' => "<?php\n" . $code . "\n"] as $path => $content) {
+        $files = [];
+        foreach (self::VENDOR as $path => $content) {
+            $files[str_starts_with($path, 'vendor/') ? $vendorDir . substr($path, 6) : $path] = $content;
+        }
+        if ($vendorDir !== 'vendor') {
+            $files['composer.json'] = json_encode(['config' => ['vendor-dir' => $vendorDir]], \JSON_THROW_ON_ERROR);
+        }
+        foreach ($files + ['src/a.php' => "<?php\n" . $code . "\n"] as $path => $content) {
             @mkdir(\dirname($this->root . '/' . $path), 0777, true);
             file_put_contents($this->root . '/' . $path, $content);
         }

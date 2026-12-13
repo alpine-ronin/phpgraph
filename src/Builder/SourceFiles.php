@@ -215,11 +215,25 @@ final class SourceFiles
             hash_update($hash, $file->getRelativePathname() . ':' . $file->getMTime() . ':' . $file->getSize() . "\n");
 
             if ($file->getFilename() === 'composer.json') {
-                $installed = $file->getPath() . '/vendor/composer/installed.json';
+                $installed = self::vendorDirectory($file->getPathname()) . '/composer/installed.json';
                 hash_update($hash, $installed . ':' . (@filemtime($installed) ?: 0) . "\n");
             }
         }
 
         return hash_final($hash);
+    }
+
+    /**
+     * The vendor directory of a composer.json: its `config.vendor-dir` (`lib/vendor` in symfony 1 projects), `vendor`
+     * by default, relative to the composer.json.
+     */
+    public static function vendorDirectory(string $composerJson): string
+    {
+        $composer = json_decode((string) @file_get_contents($composerJson), true);
+        $directory = \is_array($composer) && \is_array($composer['config'] ?? null) && \is_string($composer['config']['vendor-dir'] ?? null)
+            ? rtrim($composer['config']['vendor-dir'], '/')
+            : 'vendor';
+
+        return str_starts_with($directory, '/') ? $directory : \dirname($composerJson) . '/' . $directory;
     }
 }
