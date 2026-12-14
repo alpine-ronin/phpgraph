@@ -3,6 +3,13 @@
 phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stays stable is listed in
 [docs/STABILITY.md](docs/STABILITY.md), and changes only in a major version (2.0.0), announced here.
 
+## Unreleased
+
+### Changed
+- The dependencies are read from the vendor directory a `composer.json` names in `config.vendor-dir` (symfony 1
+  projects install them in `lib/vendor`), not only from `vendor/`, read as Composer reads it: `~/` and a leading
+  environment variable expanded, absolute Unix and Windows paths kept.
+
 ## 2.5.0 (2026-11-30)
 
 ### Changed

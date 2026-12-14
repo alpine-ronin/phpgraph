@@ -215,11 +215,53 @@ final class SourceFiles
             hash_update($hash, $file->getRelativePathname() . ':' . $file->getMTime() . ':' . $file->getSize() . "\n");
 
             if ($file->getFilename() === 'composer.json') {
-                $installed = $file->getPath() . '/vendor/composer/installed.json';
+                $installed = self::vendorDirectory($file->getPathname()) . '/composer/installed.json';
                 hash_update($hash, $installed . ':' . (@filemtime($installed) ?: 0) . "\n");
             }
         }
 
         return hash_final($hash);
+    }
+
+    /**
+     * The vendor directory of a composer.json: its `config.vendor-dir` (`lib/vendor` in symfony 1 projects), `vendor`
+     * by default, read as Composer reads it: `~/` and a leading `$VAR` or `%VAR%` expanded, relative to the
+     * composer.json unless absolute (`/deps`, `C:/deps`, `\\server\deps`).
+     */
+    public static function vendorDirectory(string $composerJson): string
+    {
+        $composer = json_decode((string) @file_get_contents($composerJson), true);
+        $directory = \is_array($composer) && \is_array($composer['config'] ?? null) && \is_string($composer['config']['vendor-dir'] ?? null)
+            ? rtrim($composer['config']['vendor-dir'], '/\\')
+            : 'vendor';
+        $directory = self::expandPath($directory);
+
+        return preg_match('{^(/|\\\\\\\\|[a-z]:)}i', $directory) === 1 ? $directory : \dirname($composerJson) . '/' . $directory;
+    }
+
+    /**
+     * Composer's Platform::expandPath(): `~/` is the home directory, a leading `$VAR` or `%VAR%` that variable (empty
+     * when not set, `$HOME` falling back to `USERPROFILE`).
+     */
+    private static function expandPath(string $path): string
+    {
+        if (preg_match('{^~[\\\\/]}', $path) === 1) {
+            $home = getenv('HOME') ?: getenv('USERPROFILE');
+
+            return \is_string($home) && $home !== '' ? rtrim($home, '/\\') . substr($path, 1) : $path;
+        }
+
+        return (string) preg_replace_callback(
+            '{^(\\$|(?P<percent>%))(?P<var>\\w++)(?(percent)%)(?P<path>.*)}',
+            static function (array $match): string {
+                $value = getenv($match['var']);
+                if ($match['var'] === 'HOME' && ($value === false || $value === '')) {
+                    $value = getenv('USERPROFILE');
+                }
+
+                return (string) $value . $match['path'];
+            },
+            $path,
+        );
     }
 }

@@ -103,9 +103,9 @@ final class GraphBuilder
 
             if ($file->getFilename() === 'composer.json') {
                 $composerFiles[] = $relativePath;
-                $vendor = $file->getPath() . '/vendor';
+                $vendor = SourceFiles::vendorDirectory($file->getPathname());
                 $installed = $vendor . '/composer/installed.json';
-                hash_update($environment, $relativePath . ':' . $file->getMTime() . ':' . $file->getSize() . ':' . (int) @filemtime($installed) . "\n");
+                hash_update($environment, $relativePath . ':' . $file->getMTime() . ':' . $file->getSize() . ':' . $installed . ':' . (int) @filemtime($installed) . "\n");
                 if (is_file($installed)) {
                     $vendorDirectories[] = $vendor;
                 }
