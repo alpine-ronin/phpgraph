@@ -135,7 +135,7 @@ final class ProjectGraph
         $config = ProjectConfig::load($this->root);
         if ($fingerprint === null) {
             $files = SourceFiles::files($this->root, $this->options->excludes, $config->include);
-            $fingerprint = SourceFiles::fingerprint($this->root, $this->options->excludes, $config->actions, $files, $config->include);
+            $fingerprint = SourceFiles::fingerprint($this->root, $this->options->excludes, $config->actions, $files, $config->include, $config->edges);
         }
         // Files unchanged since the last build are not parsed again: their extraction is cached next to the graph,
         // and kept in memory by a long-running process (the MCP server) between its rebuilds.
@@ -151,7 +151,7 @@ final class ProjectGraph
         // The last build of this process: unchanged files are not read again, and their calls not resolved again
         // when no declaration changed.
         $result = (new GraphBuilder($extractor, $this->options->readVendor, vendorExtractor: $this->vendorExtractor ?? new SignatureExtractor()))
-            ->build($this->root, $this->options->excludes, $config->services, $this->state, $config->actions, $files, $config->include);
+            ->build($this->root, $this->options->excludes, $config->services, $this->state, $config->actions, $files, $config->include, $config->edges);
         $this->state = $result->state;
         if ($extractor instanceof CachingExtractor) {
             $this->saveCache($extractor, array_keys($result->state->files ?? []));
@@ -261,7 +261,7 @@ final class ProjectGraph
         }
         $config = ProjectConfig::load($this->root);
         $files = SourceFiles::files($this->root, $this->options->excludes, $config->include);
-        $current = SourceFiles::fingerprint($this->root, $this->options->excludes, $config->actions, $files, $config->include);
+        $current = SourceFiles::fingerprint($this->root, $this->options->excludes, $config->actions, $files, $config->include, $config->edges);
         $this->checkedAt = microtime(true);
         if ($current === $this->builtFingerprint) {
             return false;

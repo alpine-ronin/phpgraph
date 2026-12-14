@@ -42,6 +42,7 @@ final readonly class BuildResult
         public ActionStats $actions = new ActionStats(),
         public array $unresolvedCalls = [],
         public FacadeStats $facades = new FacadeStats(),
+        public ImportedEdgeStats $importedEdges = new ImportedEdgeStats(),
     ) {
     }
 

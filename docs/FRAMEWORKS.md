@@ -64,3 +64,39 @@ actions:
 ```
 
 Each action is a route node, `ACTION saveReservation`, `handled_by` its method (EXTRACTED), and referencing its controller (`via` `controller`) when the method is inherited. Its target and forwards are `references` to the next action or to the template (`_Stock/SO_080/Resa.html` finds `_Stock/views/SO_080/Resa.html`), `via` `target` or `forward KO`. A file of `cited_in` quoting a code (`value="saveReservation"`, `'saveReservation&id='`) references the action, AMBIGUOUS: `impact_of` lists those screens under the route. A code that is a plain word (`default`, `login`) is not looked for, nor are minified files. `overview` counts the actions and lists those whose controller or method is missing; `outline` of a method starts its flow from its action; `query_graph("saveReservation routes")` finds it. `controller_class: '{name}CTRL'` finds the class by name instead of by file.
+
+## Edges of your own: links resolved by name at run time
+
+Code a framework or the project resolves by name at run time has no link phpgraph can read: a view rendered by name
+(`$this->load->view('cart/summary')` in CodeIgniter, `$this->render('show')` in Yii 1, a symfony 1 action rendering
+`templates/showSuccess.php`), a service taken from a registry by key (`Registry::get('mailer')`), a method called by a
+name built from the request (`$this->{'execute' . $action}()`). The project knows its conventions: a script of its
+own writes the links as JSON, and `phpgraph.yaml` lists the files:
+
+```yaml
+edges:
+  - var/phpgraph/edges.json
+```
+
+```json
+{"edges": [
+  {"source": "Cart::show", "target": "file:application/views/cart/summary.php", "relation": "references", "via": "load->view"},
+  {"source": "App\\Signup::register", "target": "App\\Mail\\Mailer", "relation": "references", "via": "Registry::get mailer"},
+  {"source": "Dispatcher::run", "target": "Order::executeCancel", "relation": "calls", "confidence": "AMBIGUOUS", "via": "execute<action>"}
+]}
+```
+
+Each edge is written as in `graph.json`: `source` and `target` are node ids, `relation` one of the relations of the
+graph, `confidence` EXTRACTED unless given, `lines` and `via` optional (`via` says `edges <file>` when left out).
+With `file`, the file the link is written in, names are read as that file's code reads them: spelled as declared,
+and in a repository of several services the class of the file's own service, else the shared one. A route or an operation
+(`route:…`, `operation:…`) is named exactly as in `graph.json`.
+An edge joins nodes the graph already has; one naming a node it does not have, an unknown relation, or an edge from a
+node to itself is left out, and so is one to a class outside the project (a dependency, a class of PHP), even when
+`graph.json` lists it as an external node: the edges link the project's own code. An edge the code already shows is kept as phpgraph found it. `overview` counts the edges
+imported and those already in the graph, and lists the first left out.
+
+The same file may assign files to a service, in a repository of several: `"services": {"tests/CheckoutTest.php":
+"apps/shop"}`. A file kept apart from the service it runs in, a test in a shared `tests/` directory, then reads its
+names as that service does, its own classes first, then the shared code. phpgraph reads the files, it never runs the
+script: run it before `build`, a change of a file makes `serve` rebuild.

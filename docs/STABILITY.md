@@ -88,7 +88,9 @@ is no outline or impact (nothing matches the name) is `{"error": "..."}`.
   `dependency`, `allow-from`, `deny-from`, `reason`; `structure` with `name`, `on`, `not-on`, `target`,
   `must-be-final`, `must-be-abstract`, `must-be-readonly`, `must-be-named`, `must-implement`, `must-extend`,
   `must-use-trait`, `only-public-methods`, `reason`; `handlers` with `name`, `own-context`, `shared`, `reason`),
-  and `include` (unreleased: paths read although `.gitignore` ignores them). Unknown keys are refused.
+  `include` (unreleased: paths read although `.gitignore` ignores them), and `edges` (unreleased: JSON files of edges, `{"edges": [...]}`, each with `source`, `target`, `relation`, and
+  optionally `confidence`, `lines`, `via`, `file`; and `"services"`, file => service).
+  Unknown keys are refused.
 - `phpgraph-baseline.json`, written by `check --generate-baseline`: `{"layerViolations": [...]}`, and
   `"ruleViolations": [...]` when `phpgraph.yaml` has rules.
 - `phpgraph-out/`: `graph.json`, `GRAPH_REPORT.md` and the extraction cache `cache.bin`.
