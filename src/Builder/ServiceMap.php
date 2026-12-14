@@ -21,11 +21,25 @@ final class ServiceMap
 {
     public const ROOT = 'root';
 
+    /** @var array<string, string> file => the service it is assigned to, whatever its directory */
+    private array $files = [];
+
     /**
      * @param list<string> $directories service directories relative to the root, longest first; empty when single
      */
     private function __construct(private readonly array $directories)
     {
+    }
+
+    /**
+     * @param array<string, string> $files file => one of the services
+     */
+    public function withFiles(array $files): self
+    {
+        $map = clone $this;
+        $map->files = $this->directories === [] ? [] : $files;
+
+        return $map;
     }
 
     public static function single(): self
@@ -73,6 +87,9 @@ final class ServiceMap
      */
     public function serviceOf(string $relativePath): string
     {
+        if (isset($this->files[$relativePath])) {
+            return $this->files[$relativePath];
+        }
         foreach ($this->directories as $directory) {
             if (str_starts_with($relativePath, $directory . '/')) {
                 return $directory;

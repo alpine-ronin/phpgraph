@@ -11,6 +11,7 @@ use PhpGraph\Builder\BusStats;
 use PhpGraph\Builder\CallStats;
 use PhpGraph\Builder\FacadeStats;
 use PhpGraph\Builder\HttpStats;
+use PhpGraph\Builder\ImportedEdgeStats;
 use PhpGraph\Builder\InjectionStats;
 
 /**
@@ -52,6 +53,7 @@ final readonly class ProjectSummary
         public ActionStats $actions = new ActionStats(),
         public ?array $unresolvedCalls = null,
         public FacadeStats $facades = new FacadeStats(),
+        public ImportedEdgeStats $importedEdges = new ImportedEdgeStats(),
     ) {
     }
 
@@ -84,6 +86,7 @@ final readonly class ProjectSummary
             $result->actions,
             $result->unresolvedCalls,
             $result->facades,
+            $result->importedEdges,
         );
     }
 
@@ -140,6 +143,7 @@ final readonly class ProjectSummary
             ActionStats::fromArray($list('actions')),
             $unresolvedCalls,
             FacadeStats::fromArray($list('facades')),
+            ImportedEdgeStats::fromArray($list('importedEdges')),
         );
     }
 
@@ -178,6 +182,7 @@ final readonly class ProjectSummary
      *     },
      *     unresolvedCalls?: array<string, array<string, string>>,
      *     facades?: array{facades: int, followed: int, unresolvedCount: int, unresolved: list<string>},
+     *     importedEdges?: array{files: int, edges: int, skippedCount: int, skipped: list<string>, unreadable: list<string>, assigned: int},
      * }
      */
     public function toArray(): array
@@ -210,6 +215,9 @@ final readonly class ProjectSummary
         }
         if ($this->unresolvedCalls !== null) {
             $data['unresolvedCalls'] = $this->unresolvedCalls;
+        }
+        if (!$this->importedEdges->isEmpty()) {
+            $data['importedEdges'] = $this->importedEdges->toArray();
         }
 
         return $data;

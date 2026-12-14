@@ -190,12 +190,16 @@ final class SourceFiles
      * @param list<ActionMapping>    $actions the routing files of phpgraph.yaml and the files quoting their codes, read too
      * @param list<SplFileInfo>|null $files   listed by files(), when the caller has them already
      * @param list<string>           $include paths read although .gitignore ignores them
+     * @param list<string>           $edgeFiles the JSON files of edges of phpgraph.yaml
      */
-    public static function fingerprint(string $root, array $excludePatterns = [], array $actions = [], ?array $files = null, array $include = []): string
+    public static function fingerprint(string $root, array $excludePatterns = [], array $actions = [], ?array $files = null, array $include = [], array $edgeFiles = []): string
     {
         $hash = hash_init('xxh128');
         $config = $root . '/' . self::CONFIG;
         hash_update($hash, self::CONFIG . ':' . (@filemtime($config) ?: 0) . ':' . (@filesize($config) ?: 0) . "\n");
+        foreach ($edgeFiles as $file) {
+            hash_update($hash, $file . ':' . (@filemtime($root . '/' . $file) ?: 0) . ':' . (@filesize($root . '/' . $file) ?: 0) . "\n");
+        }
         $extensions = [];
         foreach ($actions as $mapping) {
             hash_update($hash, $mapping->file . ':' . (@filemtime($root . '/' . $mapping->file) ?: 0) . ':' . (@filesize($root . '/' . $mapping->file) ?: 0) . "\n");

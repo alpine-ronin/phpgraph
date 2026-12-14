@@ -42,6 +42,11 @@ final class Graph
         $this->incidence[$edge->target][] = ['edge' => $edge, 'other' => $edge->source, 'forward' => false];
     }
 
+    public function hasEdge(string $key): bool
+    {
+        return isset($this->edges[$key]);
+    }
+
     public function node(string $id): ?Node
     {
         return $this->nodes[$id] ?? null;

@@ -51,10 +51,13 @@ final class GraphBuilder
      * @param list<ActionMapping> $actions       routing files of the project's own making (phpgraph.yaml)
      * @param list<SplFileInfo>|null $sourceFiles SourceFiles::files() of the root and exclude patterns, when listed already
      * @param list<string>      $include         paths read although .gitignore ignores them (phpgraph.yaml)
+         * @param list<string>      $edgeFiles       JSON files of edges a tool of the project writes (phpgraph.yaml)
      */
-    public function build(string $root, array $excludePatterns = [], ?array $services = null, ?BuildState $previous = null, array $actions = [], ?array $sourceFiles = null, array $include = []): BuildResult
+    public function build(string $root, array $excludePatterns = [], ?array $services = null, ?BuildState $previous = null, array $actions = [], ?array $sourceFiles = null, array $include = [], array $edgeFiles = []): BuildResult
     {
-        $options = hash('xxh128', serialize([$excludePatterns, $services, $this->readVendor, $actions, $include]));
+        $imports = new ImportedEdges($root, $edgeFiles);
+        // The services the edge files assign to files decide how unchanged files resolve their names.
+        $options = hash('xxh128', serialize([$excludePatterns, $services, $this->readVendor, $actions, $include, $edgeFiles, $imports->assignments()]));
         if ($previous?->options !== $options) {
             $previous = null;
         }
@@ -144,7 +147,7 @@ final class GraphBuilder
             $changed[$relativePath] = true;
         }
 
-        $serviceMap = ServiceMap::detect($root, $composerFiles, $services);
+        $serviceMap = $imports->services(ServiceMap::detect($root, $composerFiles, $services));
         $graph = new Graph();
         $names = new NameCanonicalizer();
         $duplicates = [];
@@ -553,6 +556,7 @@ final class GraphBuilder
         $http = $httpResolver->resolve($routes, $requests);
         $apiSchemas = (new ApiSchemas($graph))->resolve($root, $schemaFiles, $httpResolver->routes(), $serviceMap, $httpResolver->unmatchedRequests());
         $actionStats = (new ActionRoutes($graph, $names, $types, $serviceMap))->resolve($root, $actions, $excludePatterns, $include);
+        $importedEdges = $imports->resolve($graph, $names, $serviceMap);
         $this->addExternalNodes($graph);
 
         return new BuildResult(
@@ -577,6 +581,7 @@ final class GraphBuilder
             $actionStats,
             $counter->unresolvedCalls(),
             $facadeStats,
+            $importedEdges,
         );
     }
 

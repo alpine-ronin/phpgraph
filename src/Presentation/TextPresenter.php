@@ -652,6 +652,26 @@ final class TextPresenter
             }
         }
 
+        $imported = $summary?->importedEdges;
+        if ($imported !== null && !$imported->isEmpty()) {
+            $lines[] = '';
+            $lines[] = '## Imported edges';
+            $lines[] = 'Edges written by a tool of the project, from the files phpgraph.yaml lists under edges (via edges <file> unless they say otherwise).';
+            $lines[] = \sprintf(
+                '- %d edges from %d files%s%s.',
+                $imported->edges,
+                $imported->files,
+                $imported->known > 0 ? \sprintf(', %d already in the graph', $imported->known) : '',
+                $imported->assigned > 0 ? \sprintf(', %d files assigned to a service', $imported->assigned) : '',
+            );
+            if ($imported->skippedCount > 0) {
+                $lines[] = \sprintf('  %d left out: %s%s.', $imported->skippedCount, implode('; ', $imported->skipped), $imported->skippedCount > \count($imported->skipped) ? '; ...' : '');
+            }
+            if ($imported->unreadable !== []) {
+                $lines[] = \sprintf('- Edge files missing or not valid JSON: %s.', implode(', ', $imported->unreadable));
+            }
+        }
+
         if ($overview->routes !== []) {
             array_push($lines, '', ...$this->routeList($overview->routes));
         }

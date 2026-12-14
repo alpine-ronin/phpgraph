@@ -9,6 +9,14 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
 - `include` in `phpgraph.yaml`: paths read although the project's `.gitignore` ignores them, for generated code the
   project calls and does not commit (Propel's `lib/model/om`, generated API clients). The default exclusions, `-e`
   and directories whose name starts with a dot still apply.
+- `edges` in `phpgraph.yaml`: JSON files of edges a script of the project writes, for the links resolved by name at
+  run time that phpgraph cannot read (a view rendered by name, a service taken from a registry by key, a method
+  called by a name built from the request). Each edge is written as in `graph.json`; the edges join nodes the graph
+  has, the others are left out and listed by `overview`, which counts what was imported; an edge the code already
+  shows is kept as found. An edge naming the `file` it is written in has its names read as that file's code reads
+  them (its service first). The files may assign files to a service (`"services": {"<file>": "<service>"}`): a test
+  kept outside the service it runs in reads its names there. The files are read, never run, and part of the
+  fingerprint: `serve` rebuilds when one changes.
 
 ### Changed
 - The dependencies are read from the vendor directory a `composer.json` names in `config.vendor-dir` (symfony 1
