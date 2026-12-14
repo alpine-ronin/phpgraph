@@ -89,7 +89,8 @@ edges:
 Each edge is written as in `graph.json`: `source` and `target` are node ids, `relation` one of the relations of the
 graph, `confidence` EXTRACTED unless given, `lines` and `via` optional (`via` says `edges <file>` when left out).
 With `file`, the file the link is written in, names are read as that file's code reads them: spelled as declared,
-and in a repository of several services the class of the file's own service, else the shared one.
+and in a repository of several services the class of the file's own service, else the shared one. A route or an operation
+(`route:…`, `operation:…`) is named exactly as in `graph.json`.
 An edge joins nodes the graph already has; one naming a node it does not have, an unknown relation, or an edge from a
 node to itself is left out, and so is one to a class outside the project (a dependency, a class of PHP), even when
 `graph.json` lists it as an external node: the edges link the project's own code. An edge the code already shows is kept as phpgraph found it. `overview` counts the edges

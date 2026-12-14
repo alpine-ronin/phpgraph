@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpGraph\Tests;
 
 use PhpGraph\Builder\GraphBuilder;
+use PhpGraph\Builder\SourceFiles;
 use PhpGraph\Graph\Confidence;
 use PhpGraph\Graph\Relation;
 use PhpGraph\Mcp\McpServer;
@@ -139,6 +140,38 @@ final class ImportedEdgesTest extends TestCase
 
         $calls = array_values(array_filter($second->graph->edges(), static fn ($edge): bool => $edge->source === 'Cart::show' && $edge->target === 'Cart::total'));
         self::assertSame([2], $calls[0]->lines());
+    }
+
+    public function testRoutesAreNamedAsWritten(): void
+    {
+        $this->write([
+            'src/Pages.php' => 'use Symfony\\Component\\Routing\\Attribute\\Route; final class Pages {'
+                . ' #[Route("/Foo", methods: ["GET"])] public function upper(): void {} #[Route("/foo", methods: ["GET"])] public function lower(): void {} }',
+            'src/Menu.php' => 'final class Menu { public function render(): void {} }',
+            'edges.json' => json_encode(['edges' => [
+                ['source' => 'Menu::render', 'target' => 'route:src/Pages.php#GET /Foo', 'relation' => 'references'],
+                ['source' => 'Menu::render', 'target' => 'route:src/Pages.php#GET /foo', 'relation' => 'references'],
+            ]], \JSON_THROW_ON_ERROR),
+        ]);
+
+        $result = (new GraphBuilder())->build($this->root, edgeFiles: ['edges.json']);
+
+        $targets = array_map(static fn ($edge): string => $edge->target, array_values(array_filter($result->graph->edges(), static fn ($edge): bool => $edge->source === 'Menu::render')));
+        sort($targets);
+        self::assertSame(['route:src/Pages.php#GET /Foo', 'route:src/Pages.php#GET /foo'], $targets);
+    }
+
+    public function testAnEdgeFileRewrittenAtTheSameSizeAndTimeChangesTheFingerprint(): void
+    {
+        $this->write(['edges.json' => json_encode(['services' => ['scripts/rates.php' => 'apps/api']], \JSON_THROW_ON_ERROR)]);
+        touch($this->root . '/edges.json', 1_700_000_000);
+        $before = SourceFiles::fingerprint($this->root, edgeFiles: ['edges.json']);
+
+        $this->write(['edges.json' => json_encode(['services' => ['scripts/rates.php' => 'apps/web']], \JSON_THROW_ON_ERROR)]);
+        touch($this->root . '/edges.json', 1_700_000_000);
+        clearstatcache();
+
+        self::assertNotSame($before, SourceFiles::fingerprint($this->root, edgeFiles: ['edges.json']));
     }
 
     public function testAChangedAssignmentIsReadByTheNextBuildOfTheProcess(): void

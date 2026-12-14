@@ -137,8 +137,8 @@ final class ImportedEdges
         }
         $written = Values::text($entry['file'] ?? null);
         $service = $written === '' ? '' : $services->serviceOf($written);
-        $source = $names->canonical($source, $service);
-        $target = $names->canonical($target, $service);
+        $source = self::opaque($source) ? $source : $names->canonical($source, $service);
+        $target = self::opaque($target) ? $target : $names->canonical($target, $service);
         $relation = Relation::tryFrom(Values::text($entry['relation'] ?? null));
         if ($relation === null) {
             return \sprintf('unknown relation "%s"', Values::text($entry['relation'] ?? null));
@@ -150,5 +150,13 @@ final class ImportedEdges
         $via = Values::text($entry['via'] ?? null);
 
         return new Edge($source, $target, $relation, $confidence, Values::text($entry['lines'] ?? null), $via !== '' ? $via : 'edges ' . $file);
+    }
+
+    /**
+     * A route or an operation: its id is taken as written, `GET /Foo` and `GET /foo` being two routes.
+     */
+    private static function opaque(string $id): bool
+    {
+        return preg_match('{^([^@]+@)?(route|operation):}', $id) === 1;
     }
 }

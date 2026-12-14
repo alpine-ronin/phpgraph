@@ -198,7 +198,8 @@ final class SourceFiles
         $config = $root . '/' . self::CONFIG;
         hash_update($hash, self::CONFIG . ':' . (@filemtime($config) ?: 0) . ':' . (@filesize($config) ?: 0) . "\n");
         foreach ($edgeFiles as $file) {
-            hash_update($hash, $file . ':' . (@filemtime($root . '/' . $file) ?: 0) . ':' . (@filesize($root . '/' . $file) ?: 0) . "\n");
+            // Their content: a script rewrites them within the same second, often at the same size.
+            hash_update($hash, $file . ':' . (@hash_file('xxh128', $root . '/' . $file) ?: '') . "\n");
         }
         $extensions = [];
         foreach ($actions as $mapping) {
