@@ -1112,7 +1112,7 @@ final class ImpactAnalysis
 
     private function classOf(string $id): string
     {
-        return explode('::', $id)[0];
+        return str_starts_with($id, 'file:') ? $id : explode('::', $id)[0];
     }
 
     private function weakest(Confidence $a, Confidence $b): Confidence

@@ -111,6 +111,22 @@ final class ImpactTest extends TestCase
         self::assertArrayNotHasKey('file:config/boot.php', $impact, 'a file nothing references leads nowhere');
     }
 
+    public function testAFileIsListedByItsWholePath(): void
+    {
+        $this->write([
+            'src/Cart.php' => 'namespace App; class Cart { public static function total(): int { return 0; } }',
+            'src/CartController.php' => 'namespace App; class CartController { public function show(): void {} }',
+            'templates/cart::summary.php' => 'echo \\App\\Cart::total();',
+            'edges.json' => json_encode(['edges' => [['source' => 'App\\CartController::show', 'target' => 'file:templates/cart::summary.php', 'relation' => 'references']]], \JSON_THROW_ON_ERROR),
+        ]);
+        $graph = (new GraphBuilder())->build($this->root, edgeFiles: ['edges.json'])->graph;
+
+        $impact = $this->impact($graph, 'App\\Cart::total');
+
+        self::assertArrayHasKey('file:templates/cart::summary.php', $impact);
+        self::assertSame(2, $impact['App\\CartController']->depth);
+    }
+
     public function testATaggedCollectionIsListedNotFollowed(): void
     {
         $impact = $this->impact($this->buildProject(self::PROJECT)->graph, 'App\Validation\StockRule');
