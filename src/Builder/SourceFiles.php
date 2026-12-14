@@ -35,10 +35,11 @@ final class SourceFiles
      * services; the API schemas: OpenAPI (Swagger) documents in YAML or JSON, and protobuf files.
      *
      * @param list<string> $excludePatterns
+     * @param list<string> $include         paths read although .gitignore ignores them
      */
-    private static function finder(string $root, array $excludePatterns = []): Finder
+    private static function finder(string $root, array $excludePatterns = [], array $include = []): Finder
     {
-        $gitignore = new ProjectGitignore($root);
+        $gitignore = new ProjectGitignore($root, $include);
         $finder = Finder::create()
             ->files()
             ->in($root)
@@ -77,12 +78,13 @@ final class SourceFiles
      * the fingerprint and the build.
      *
      * @param list<string> $excludePatterns
+     * @param list<string> $include
      *
      * @return list<SplFileInfo>
      */
-    public static function files(string $root, array $excludePatterns = []): array
+    public static function files(string $root, array $excludePatterns = [], array $include = []): array
     {
-        return self::sorted(self::finder($root, $excludePatterns)->name('composer.lock'));
+        return self::sorted(self::finder($root, $excludePatterns, $include)->name('composer.lock'));
     }
 
     /**
@@ -105,12 +107,13 @@ final class SourceFiles
      * Built and minified files and the project's ignored files are left out.
      *
      * @param list<string> $excludePatterns
+     * @param list<string> $include
      *
      * @return array<string, int> language => files
      */
-    public static function otherLanguages(string $root, array $excludePatterns = []): array
+    public static function otherLanguages(string $root, array $excludePatterns = [], array $include = []): array
     {
-        $gitignore = new ProjectGitignore($root);
+        $gitignore = new ProjectGitignore($root, $include);
         $finder = Finder::create()
             ->files()
             ->in($root)
@@ -186,8 +189,9 @@ final class SourceFiles
      * @param list<string>        $excludePatterns
      * @param list<ActionMapping>    $actions the routing files of phpgraph.yaml and the files quoting their codes, read too
      * @param list<SplFileInfo>|null $files   listed by files(), when the caller has them already
+     * @param list<string>           $include paths read although .gitignore ignores them
      */
-    public static function fingerprint(string $root, array $excludePatterns = [], array $actions = [], ?array $files = null): string
+    public static function fingerprint(string $root, array $excludePatterns = [], array $actions = [], ?array $files = null, array $include = []): string
     {
         $hash = hash_init('xxh128');
         $config = $root . '/' . self::CONFIG;
@@ -200,7 +204,7 @@ final class SourceFiles
             }
         }
         if ($extensions !== []) {
-            $gitignore = new ProjectGitignore($root);
+            $gitignore = new ProjectGitignore($root, $include);
             $finder = Finder::create()->files()->in($root)->name(array_keys($extensions))->exclude(self::DEFAULT_EXCLUDES)
                 ->filter(static fn (SplFileInfo $file): bool => !$gitignore->isIgnored($file->getPathname()));
             foreach ($excludePatterns as $pattern) {
@@ -211,7 +215,7 @@ final class SourceFiles
             }
         }
 
-        foreach ($files ?? self::files($root, $excludePatterns) as $file) {
+        foreach ($files ?? self::files($root, $excludePatterns, $include) as $file) {
             hash_update($hash, $file->getRelativePathname() . ':' . $file->getMTime() . ':' . $file->getSize() . "\n");
 
             if ($file->getFilename() === 'composer.json') {

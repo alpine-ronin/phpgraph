@@ -40,8 +40,9 @@ final class ActionRoutes
     /**
      * @param list<ActionMapping> $mappings
      * @param list<string>        $excludePatterns
+     * @param list<string>        $include
      */
-    public function resolve(string $root, array $mappings, array $excludePatterns = []): ActionStats
+    public function resolve(string $root, array $mappings, array $excludePatterns = [], array $include = []): ActionStats
     {
         if ($mappings === []) {
             return new ActionStats();
@@ -77,7 +78,7 @@ final class ActionRoutes
                 }
             }
         }
-        $files = $this->files($root, array_map('strval', array_keys($extensions)), $excludePatterns);
+        $files = $this->files($root, array_map('strval', array_keys($extensions)), $excludePatterns, $include);
 
         // The routes and their handlers.
         $routes = [];
@@ -335,15 +336,16 @@ final class ActionRoutes
     /**
      * @param list<string> $extensions
      * @param list<string> $excludePatterns
+     * @param list<string> $include
      *
      * @return list<string> the project files of those extensions, relative to the root
      */
-    private function files(string $root, array $extensions, array $excludePatterns): array
+    private function files(string $root, array $extensions, array $excludePatterns, array $include): array
     {
         if ($extensions === []) {
             return [];
         }
-        $gitignore = new ProjectGitignore($root);
+        $gitignore = new ProjectGitignore($root, $include);
         $finder = Finder::create()->files()->in($root)
             ->name(array_map(static fn (string $extension): string => '*.' . $extension, $extensions))
             ->exclude(SourceFiles::DEFAULT_EXCLUDES)

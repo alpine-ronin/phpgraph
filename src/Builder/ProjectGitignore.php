@@ -19,6 +19,9 @@ final class ProjectGitignore
 {
     private readonly string $root;
 
+    /** @var list<string> */
+    private readonly array $included;
+
     /** @var array<string, list<array{string, bool, bool}>|null> .gitignore path => [regex, negated, directory only] */
     private array $rules = [];
 
@@ -26,11 +29,13 @@ final class ProjectGitignore
     private array $ignored = [];
 
     /**
-     * @param string $root as given to the Finder: the paths it returns start with it, relative or not
+     * @param string       $root     as given to the Finder: the paths it returns start with it, relative or not
+     * @param list<string> $included paths relative to the root read whatever the rules say (phpgraph.yaml `include`)
      */
-    public function __construct(string $root)
+    public function __construct(string $root, array $included = [])
     {
         $this->root = rtrim(str_replace('\\', '/', $root), '/');
+        $this->included = array_map(fn (string $path): string => $this->root . '/' . trim(str_replace('\\', '/', $path), '/'), $included);
     }
 
     public function isIgnored(string $path): bool
@@ -41,6 +46,11 @@ final class ProjectGitignore
         }
         if ($path === $this->root || !str_starts_with($path, $this->root . '/')) {
             return $this->ignored[$path] = false;
+        }
+        foreach ($this->included as $included) {
+            if ($path === $included || str_starts_with($path, $included . '/')) {
+                return $this->ignored[$path] = false;
+            }
         }
 
         $parent = \dirname($path);
