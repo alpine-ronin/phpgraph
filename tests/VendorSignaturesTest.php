@@ -6,10 +6,12 @@ namespace PhpGraph\Tests;
 
 use PhpGraph\Builder\BuildResult;
 use PhpGraph\Builder\GraphBuilder;
+use PhpGraph\Builder\SourceFiles;
 use PhpGraph\Extractor\PhpFileExtractor;
 use PhpGraph\Extractor\SignatureExtractor;
 use PhpGraph\Graph\Confidence;
 use PhpGraph\Graph\Relation;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -70,6 +72,43 @@ final class VendorSignaturesTest extends TestCase
 
         self::assertSame(['total' => 3, 'inferred' => 0, 'ambiguous' => 0, 'outsideProject' => 3, 'unknownReceiver' => 0, 'chainOutsideProject' => 0], $result->calls->toArray());
         self::assertSame(2, $result->vendorFilesRead);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function vendorDirectories(): iterable
+    {
+        yield 'relative' => ['lib/vendor/', '/app/lib/vendor'];
+        yield 'absolute' => ['/opt/deps', '/opt/deps'];
+        yield 'drive letter' => ['C:/deps', 'C:/deps'];
+        yield 'drive letter, backslashes' => ['C:\\deps\\', 'C:\\deps'];
+        yield 'UNC' => ['\\\\server\\deps', '\\\\server\\deps'];
+        yield 'home' => ['~/deps', '/home/dev/deps'];
+        yield '$HOME' => ['$HOME/deps', '/home/dev/deps'];
+        yield '%VAR%' => ['%PHPGRAPH_DEPS%/vendor', '/srv/deps/vendor'];
+        yield 'variable not set' => ['$PHPGRAPH_UNSET/vendor', '/vendor'];
+    }
+
+    #[DataProvider('vendorDirectories')]
+    public function testTheVendorDirectoryIsReadAsComposerReadsIt(string $configured, string $expected): void
+    {
+        $directory = sys_get_temp_dir() . '/phpgraph-vendor-dir-' . bin2hex(random_bytes(4));
+        mkdir($directory);
+        file_put_contents($directory . '/composer.json', json_encode(['config' => ['vendor-dir' => $configured]], \JSON_THROW_ON_ERROR));
+        $home = getenv('HOME');
+        putenv('HOME=/home/dev');
+        putenv('PHPGRAPH_DEPS=/srv/deps');
+        putenv('PHPGRAPH_UNSET');
+
+        try {
+            self::assertSame(str_replace('/app', $directory, $expected), SourceFiles::vendorDirectory($directory . '/composer.json'));
+        } finally {
+            putenv($home === false ? 'HOME' : 'HOME=' . $home);
+            putenv('PHPGRAPH_DEPS');
+            unlink($directory . '/composer.json');
+            rmdir($directory);
+        }
     }
 
     public function testClassmapEntriesAreFound(): void

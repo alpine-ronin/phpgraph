@@ -7,7 +7,8 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
 
 ### Changed
 - The dependencies are read from the vendor directory a `composer.json` names in `config.vendor-dir` (symfony 1
-  projects install them in `lib/vendor`), not only from `vendor/`.
+  projects install them in `lib/vendor`), not only from `vendor/`, read as Composer reads it: `~/` and a leading
+  environment variable expanded, absolute Unix and Windows paths kept.
 
 ## 2.5.0 (2026-11-30)
 
