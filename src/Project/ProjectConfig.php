@@ -22,14 +22,17 @@ use Symfony\Component\Yaml\Yaml;
  *         controller_file: '{dir}/control/{name}CTRL.php'
  *     rules:               # the project's own rules, checked by `phpgraph check`: see Rules\RuleSet
  *       dependencies: [...]
+ *     include:             # paths read although .gitignore ignores them: generated code the project calls
+ *       - lib/model/om
  */
 final readonly class ProjectConfig
 {
     /**
      * @param list<string>|null   $services service directories relative to the root, null to detect them
      * @param list<ActionMapping> $actions  routing files mapping action codes to controller methods
+     * @param list<string>        $include  paths relative to the root read although .gitignore ignores them
      */
-    public function __construct(public ?array $services = null, public array $actions = [], public RuleSet $rules = new RuleSet())
+    public function __construct(public ?array $services = null, public array $actions = [], public RuleSet $rules = new RuleSet(), public array $include = [])
     {
     }
 
@@ -52,9 +55,9 @@ final readonly class ProjectConfig
             throw new \RuntimeException(sprintf('%s must be a map of settings.', SourceFiles::CONFIG));
         }
 
-        $unknown = array_diff(array_keys($data), ['services', 'actions', 'rules']);
+        $unknown = array_diff(array_keys($data), ['services', 'actions', 'rules', 'include']);
         if ($unknown !== []) {
-            throw new \RuntimeException(sprintf('%s: unknown setting "%s". Known: services, actions, rules.', SourceFiles::CONFIG, implode('", "', $unknown)));
+            throw new \RuntimeException(sprintf('%s: unknown setting "%s". Known: services, actions, rules, include.', SourceFiles::CONFIG, implode('", "', $unknown)));
         }
 
         $services = $data['services'] ?? null;
@@ -67,11 +70,23 @@ final readonly class ProjectConfig
             throw new \RuntimeException(sprintf('%s: actions must be a list of routing files, each a map (file, controller_file...).', SourceFiles::CONFIG));
         }
 
+        $include = $data['include'] ?? [];
+        $paths = [];
+        foreach (\is_array($include) ? $include : [null] as $path) {
+            // Inside the project on every system: not absolute (`/x`, `\x`, `C:x`), no `..` between either separator.
+            $parts = \is_string($path) && preg_match('{^([/\\\\]|[a-z]:)}i', $path) !== 1 ? array_diff(preg_split('{[/\\\\]}', $path) ?: [], ['', '.']) : [];
+            if ($parts === [] || \in_array('..', $parts, true)) {
+                throw new \RuntimeException(sprintf('%s: include must be a list of paths inside the project, relative to its root.', SourceFiles::CONFIG));
+            }
+            $paths[] = implode('/', $parts);
+        }
+
         /** @var array<string>|null $services */
         return new self(
             $services === null ? null : array_values($services),
             array_values(array_map(static fn (array $entry): ActionMapping => ActionMapping::fromArray($entry, SourceFiles::CONFIG), array_filter($actions, 'is_array'))),
             RuleSet::fromArray($data['rules'] ?? null, SourceFiles::CONFIG),
+            $paths,
         );
     }
 }

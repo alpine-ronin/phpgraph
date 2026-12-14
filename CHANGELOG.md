@@ -5,6 +5,11 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
 
 ## Unreleased
 
+### Added
+- `include` in `phpgraph.yaml`: paths read although the project's `.gitignore` ignores them, for generated code the
+  project calls and does not commit (Propel's `lib/model/om`, generated API clients). The default exclusions, `-e`
+  and directories whose name starts with a dot still apply.
+
 ### Changed
 - The dependencies are read from the vendor directory a `composer.json` names in `config.vendor-dir` (symfony 1
   projects install them in `lib/vendor`), not only from `vendor/`, read as Composer reads it: `~/` and a leading
