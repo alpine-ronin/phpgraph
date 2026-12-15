@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpGraph\Tests;
 
+use PhpGraph\Builder\GraphBuilder;
 use PhpGraph\Graph\Confidence;
 use PhpGraph\Graph\Relation;
 use PhpGraph\Presentation\TextPresenter;
@@ -90,6 +91,40 @@ final class ImpactTest extends TestCase
             'Called through Rule::apply(), which it implements',
             (new TextPresenter(new GraphQuery($graph)))->explain('App\Validation\StockRule::apply'),
         );
+    }
+
+    public function testCodeAtTheTopLevelOfAFileIsFollowedToWhatReferencesTheFile(): void
+    {
+        $this->write([
+            'src/Cart.php' => 'namespace App; class Cart { public static function total(): int { return 0; } }',
+            'src/CartController.php' => 'namespace App; class CartController { public function show(): void {} }',
+            'templates/cart.php' => 'echo \\App\\Cart::total();',
+            'config/boot.php' => '\\App\\Cart::total();',
+            'edges.json' => json_encode(['edges' => [['source' => 'App\\CartController::show', 'target' => 'file:templates/cart.php', 'relation' => 'references']]], \JSON_THROW_ON_ERROR),
+        ]);
+        $graph = (new GraphBuilder())->build($this->root, edgeFiles: ['edges.json'])->graph;
+
+        $impact = $this->impact($graph, 'App\\Cart::total');
+
+        self::assertArrayHasKey('file:templates/cart.php', $impact);
+        self::assertSame(2, $impact['App\\CartController']->depth);
+        self::assertArrayNotHasKey('file:config/boot.php', $impact, 'a file nothing references leads nowhere');
+    }
+
+    public function testAFileIsListedByItsWholePath(): void
+    {
+        $this->write([
+            'src/Cart.php' => 'namespace App; class Cart { public static function total(): int { return 0; } }',
+            'src/CartController.php' => 'namespace App; class CartController { public function show(): void {} }',
+            'templates/cart::summary.php' => 'echo \\App\\Cart::total();',
+            'edges.json' => json_encode(['edges' => [['source' => 'App\\CartController::show', 'target' => 'file:templates/cart::summary.php', 'relation' => 'references']]], \JSON_THROW_ON_ERROR),
+        ]);
+        $graph = (new GraphBuilder())->build($this->root, edgeFiles: ['edges.json'])->graph;
+
+        $impact = $this->impact($graph, 'App\\Cart::total');
+
+        self::assertArrayHasKey('file:templates/cart::summary.php', $impact);
+        self::assertSame(2, $impact['App\\CartController']->depth);
     }
 
     public function testATaggedCollectionIsListedNotFollowed(): void

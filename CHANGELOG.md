@@ -19,6 +19,10 @@ phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stay
   fingerprint: `serve` rebuilds when one changes.
 
 ### Changed
+- `impact` follows code written at the top level of a file, a PHP template or a script, when something references
+  the file: the file is listed among the dependents, and what references it is followed, a controller rendering the
+  template included. It stopped there. A file nothing references, a configuration file, is still left out. With
+  `actions` alone, no `edges`, the impact of an action now lists the screens quoting its code.
 - The dependencies are read from the vendor directory a `composer.json` names in `config.vendor-dir` (symfony 1
   projects install them in `lib/vendor`), not only from `vendor/`, read as Composer reads it: `~/` and a leading
   environment variable expanded, absolute Unix and Windows paths kept.
