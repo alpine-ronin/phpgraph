@@ -3,6 +3,13 @@
 phpgraph follows [semantic versioning](https://semver.org) from 1.0.0; what stays stable is listed in
 [docs/STABILITY.md](docs/STABILITY.md), and changes only in a major version (2.0.0), announced here.
 
+## 2.6.1 (2026-12-24)
+
+### Fixed
+- A Laravel `Route::resource()` or `Route::apiResource()` followed by `->only([...])` or `->except([...])` gets only
+  the actions the list keeps: every action was added, so the graph had routes the application does not serve. A list
+  phpgraph cannot read, built at run time, still keeps every action.
+
 ## 2.6.0 (2026-12-15)
 
 ### Added
