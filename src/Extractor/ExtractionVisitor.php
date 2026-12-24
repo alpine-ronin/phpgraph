@@ -95,6 +95,9 @@ final class ExtractionVisitor extends NodeVisitorAbstract
     /** @var array<int, string> object id of a Laravel route's call => the name chained around it, `->name('home')` */
     private array $routeNames = [];
 
+    /** @var array<int, array{only?: Expr, except?: Expr}> object id of a Laravel resource's call => its chained `->only()`, `->except()` */
+    private array $resourceActions = [];
+
     /** @var list<array{name: string, handles: ?string, method: ?string, key: ?string, path: ?string, methods: list<string>, routeName: ?string}> */
     private array $classAttributes = [];
 
@@ -2605,6 +2608,17 @@ final class ExtractionVisitor extends NodeVisitorAbstract
 
             return;
         }
+        // ->only(['index', 'store']) or ->except('destroy') around a Route::resource() call: kept for it.
+        if (($name === 'only' || $name === 'except') && $node instanceof Expr\MethodCall && $this->argumentNode($node->args, 0) !== null) {
+            for ($call = $node->var; $call instanceof Expr\MethodCall || $call instanceof Expr\StaticCall; $call = $call instanceof Expr\MethodCall ? $call->var : null) {
+                if ($call->name instanceof Identifier && RouteExtractor::isLaravelVerb($call->name->toString())) {
+                    $this->resourceActions[spl_object_id($call)][$name] = $this->argumentNode($node->args, 0)->value;
+                    break;
+                }
+            }
+
+            return;
+        }
         if ($name === 'group') {
             $prefix = '';
             $host = null;
@@ -2650,7 +2664,8 @@ final class ExtractionVisitor extends NodeVisitorAbstract
                 $routeName = $argument->value->value;
             }
         }
-        $this->http->onLaravelRoute($name, $node->args, $node->getStartLine(), fn (Name $class): ?string => $this->resolveName($class), $routeName);
+        $actions = $this->resourceActions[spl_object_id($node)] ?? [];
+        $this->http->onLaravelRoute($name, $node->args, $node->getStartLine(), fn (Name $class): ?string => $this->resolveName($class), $routeName, $actions['only'] ?? null, $actions['except'] ?? null);
     }
 
     /**

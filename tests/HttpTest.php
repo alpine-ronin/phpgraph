@@ -62,6 +62,24 @@ final class HttpTest extends TestCase
         self::assertTrue($this->hasEdge($graph, 'route:routes/web.php#GET /photos/{photo}', 'App\Http\Controllers\PhotoController::show', Relation::HandledBy), 'the parameter named as Laravel names it');
     }
 
+    public function testLaravelResourcesKeepOnlyTheActionsTheyDeclare(): void
+    {
+        $graph = $this->buildProject([
+            'app/Http/Controllers/ChirpController.php' => 'namespace App\Http\Controllers; class ChirpController { public function index(): void {} public function store(): void {} public function edit(): void {} public function update(): void {} public function destroy(): void {} public function show(): void {} }',
+            'routes/web.php' => 'use App\Http\Controllers\ChirpController; use Illuminate\Support\Facades\Route;'
+                . ' Route::resource("chirps", ChirpController::class)->only(["index", "store", "edit", "update", "destroy"])->middleware(["auth", "verified"]);'
+                . ' Route::apiResource("posts", ChirpController::class)->except("destroy");'
+                . ' Route::middleware("auth")->group(function () { Route::resource("tags", ChirpController::class)->except(["create", "show", "edit"])->names("labels"); });',
+        ])->graph;
+
+        self::assertSame([
+            'DELETE /chirps/{chirp}', 'DELETE /tags/{tag}',
+            'GET /chirps', 'GET /chirps/{chirp}/edit', 'GET /posts', 'GET /posts/{post}', 'GET /tags',
+            'POST /chirps', 'POST /posts', 'POST /tags',
+            'PUT|PATCH /chirps/{chirp}', 'PUT|PATCH /posts/{post}', 'PUT|PATCH /tags/{tag}',
+        ], $this->routes($graph));
+    }
+
     public function testYamlRoutingFilesWithPrefixedImports(): void
     {
         $graph = $this->buildProject([
