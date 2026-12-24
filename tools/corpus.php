@@ -117,7 +117,8 @@ function composerDirectories(array $project, string $directory): array
 /**
  * Installs vendor/ without running any project code (no scripts, no plugins) and without platform checks.
  * A project without composer.lock is resolved once and its lock kept in corpus/locks, so measurements stay
- * reproducible. A failure is reported and the project is measured without its dependencies.
+ * reproducible, under a name Dependabot does not read: these pinned versions are never run nor shipped.
+ * A failure is reported and the project is measured without its dependencies.
  */
 function installDependencies(string $name, string $directory, string $relative): void
 {
@@ -129,7 +130,7 @@ function installDependencies(string $name, string $directory, string $relative):
         return;
     }
 
-    $savedLock = LOCKS_DIR . '/' . $name . ($relative === '.' ? '' : '/' . $relative) . '/composer.lock';
+    $savedLock = LOCKS_DIR . '/' . $name . ($relative === '.' ? '' : '/' . $relative) . '/composer.lock.pinned';
     $hasOwnLock = is_file($target . '/composer.lock');
     if (!$hasOwnLock && is_file($savedLock)) {
         copy($savedLock, $target . '/composer.lock');
